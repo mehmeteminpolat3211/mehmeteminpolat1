@@ -61,6 +61,8 @@ function escapeHtml(value) {
 }
 
 async function saveMessage(message) {
+    await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });
+
     let messages = [];
 
     try {
