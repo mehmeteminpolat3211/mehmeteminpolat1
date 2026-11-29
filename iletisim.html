@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Mehmet Emin Polat ile iletişim kurun.">
+    <title>İletişim | Mehmet Emin Polat</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<header class="header">
+    <div class="container navbar">
+        <a href="index.html" class="logo">MEP<span>.</span></a>
+        <nav class="nav-menu" id="navMenu">
+            <a href="index.html">Ana Sayfa</a>
+            <a href="hakkimda.html">Hakkımda</a>
+            <a href="calismalarim.html">Çalışmalarım</a>
+            <a href="iletisim.html" class="active">İletişim</a>
+        </nav>
+        <button class="menu-toggle" id="menuToggle" aria-label="Menüyü aç veya kapat" aria-expanded="false">☰</button>
+    </div>
+</header>
+
+<main>
+    <section class="page-heading">
+        <div class="container">
+            <span class="eyebrow">BİZİMLE İLETİŞİME GEÇİN</span>
+            <h1>İletişim</h1>
+            <p>Soru, öneri ve iş tekliflerinizi bana iletebilirsiniz.</p>
+        </div>
+    </section>
+
+    <section class="content-section">
+        <div class="container contact-grid">
+
+            <aside class="contact-info">
+                <h2>İletişim Bilgileri</h2>
+
+                <div class="contact-item">
+                    <h3>Ad Soyad</h3>
+                    <p>Mehmet Emin Polat</p>
+                </div>
+
+                <div class="contact-item">
+                    <h3>E-posta</h3>
+                    <p>İletişim formunu kullanabilirsiniz.</p>
+                </div>
+
+                <div class="contact-item">
+                    <h3>Mesajlar</h3>
+                    <p>Gönderdiğiniz mesajlar Telegram üzerinden tarafıma iletilir.</p>
+                </div>
+
+                <div class="contact-item">
+                    <h3>Çalışma Konuları</h3>
+                    <p>İş teklifleri, projeler, iş birlikleri ve genel iletişim.</p>
+                </div>
+            </aside>
+
+            <div class="contact-form">
+                <h2>Bana Mesaj Gönderin</h2>
+
+                <p style="color:#65748b; margin:10px 0 25px;">
+                    Aşağıdaki formu doldurarak mesajınızı iletebilirsiniz.
+                </p>
+
+                <div id="formMessage" class="form-message" role="status" aria-live="polite"></div>
+
+                <form id="contactForm">
+
+                    <div class="form-group">
+                        <label for="name">Adınız Soyadınız *</label>
+                        <input type="text" id="name" name="name"
+                               placeholder="Adınız ve soyadınız"
+                               maxlength="100" autocomplete="name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">E-posta Adresiniz *</label>
+                        <input type="email" id="email" name="email"
+                               placeholder="ornek@email.com"
+                               maxlength="254" autocomplete="email" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phone">Telefon Numaranız</label>
+                        <input type="tel" id="phone" name="phone"
+                               placeholder="05XX XXX XX XX"
+                               maxlength="25" autocomplete="tel">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="subject">Mesaj Konusu *</label>
+                        <select id="subject" name="subject" required>
+                            <option value="">Konu seçiniz</option>
+                            <option value="Genel iletişim">Genel iletişim</option>
+                            <option value="İş teklifi">İş teklifi</option>
+                            <option value="Proje teklifi">Proje teklifi</option>
+                            <option value="İş birliği">İş birliği</option>
+                            <option value="Sponsorluk">Sponsorluk</option>
+                            <option value="Diğer">Diğer</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="title">Mesaj Başlığı *</label>
+                        <input type="text" id="title" name="title"
+                               placeholder="Mesajınızın başlığı"
+                               maxlength="150" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="message">Mesajınız *</label>
+                        <textarea id="message" name="message"
+                                  placeholder="Mesajınızı detaylı şekilde yazınız..."
+                                  maxlength="5000" required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="privacy-label">
+                            <input type="checkbox" id="privacy" required>
+                            Mesajımın iletilmesi amacıyla verdiğim bilgilerin
+                            işlenmesine ilişkin
+                            <a href="gizlilik.html" target="_blank" rel="noopener">
+                                gizlilik bilgilendirmesini
+                            </a>
+                            okudum.
+                        </label>
+                    </div>
+
+                    <!-- Spam koruması için gizli alan -->
+                    <div hidden aria-hidden="true">
+                        <label for="website">Web sitesi</label>
+                        <input type="text" id="website" name="website"
+                               tabindex="-1" autocomplete="off">
+                    </div>
+
+                    <button type="submit" id="submitButton"
+                            class="btn btn-primary submit-button">
+                        Mesajı Gönder
+                    </button>
+
+                </form>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <p>© <span id="currentYear"></span> Mehmet Emin Polat. Tüm hakları saklıdır.</p>
+    </div>
+</footer>
+
+<script src="assets/js/script.js"></script>
+<script>
+const contactForm = document.getElementById("contactForm");
+const formMessage = document.getElementById("formMessage");
+const submitButton = document.getElementById("submitButton");
+
+contactForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    formMessage.className = "form-message";
+    formMessage.textContent = "";
+
+    if (!contactForm.reportValidity()) return;
+
+    const data = Object.fromEntries(new FormData(contactForm).entries());
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Gönderiliyor...";
+
+    try {
+        const response = await fetch("/api/contact", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Mesaj gönderilemedi.");
+        }
+
+        formMessage.className = "form-message success";
+        formMessage.textContent = result.message;
+
+        contactForm.reset();
+
+    } catch (error) {
+        formMessage.className = "form-message error";
+        formMessage.textContent = error.message ||
+            "Bir hata oluştu. Lütfen tekrar deneyin.";
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Mesajı Gönder";
+    }
+});
+</script>
+
+</body>
+</html>
