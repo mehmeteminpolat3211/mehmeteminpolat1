@@ -34,6 +34,33 @@ app.use(helmet({
 
 app.use(express.json({ limit: "20kb" }));
 
+// .html uzantılı adresleri uzantısız adrese yönlendir.
+app.use((req, res, next) => {
+    if (
+        (req.method === "GET" || req.method === "HEAD") &&
+        req.path.toLowerCase().endsWith(".html")
+    ) {
+        let newPath = req.path.slice(0, -5);
+
+        if (newPath.toLowerCase() === "/index") {
+            newPath = "/";
+        }
+
+        return res.redirect(
+            301,
+            newPath + req.originalUrl.slice(req.path.length)
+        );
+    }
+
+    next();
+});
+
+// Özel veri ve sunucu dosyalarına web erişimini engelle.
+app.use(["/data", "/server"], (req, res) => {
+    res.status(404).send("Sayfa bulunamadı.");
+});
+
+// Statik dosyalar
 app.use(express.static(ROOT_DIR));
 
 const contactLimiter = rateLimit({
@@ -87,6 +114,23 @@ async function saveMessage(message) {
     );
 }
 
+async function updateLastMessage(record) {
+    const content = await fs.readFile(DATA_FILE, "utf8");
+    const messages = JSON.parse(content);
+
+    const index = messages.findIndex(item => item.id === record.id);
+
+    if (index !== -1) {
+        messages[index] = record;
+
+        await fs.writeFile(
+            DATA_FILE,
+            JSON.stringify(messages, null, 2),
+            "utf8"
+        );
+    }
+}
+
 app.post("/api/contact", contactLimiter, async (req, res) => {
     try {
         const {
@@ -99,7 +143,6 @@ app.post("/api/contact", contactLimiter, async (req, res) => {
             website
         } = req.body || {};
 
-        // Botların gizli form alanını doldurması durumunda reddet.
         if (website) {
             return res.status(400).json({
                 message: "Form gönderilemedi."
@@ -169,7 +212,7 @@ app.post("/api/contact", contactLimiter, async (req, res) => {
             telegramSent: false
         };
 
-        // Mesaj önce kaydedilir.
+        // Önce mesajı kaydet.
         await saveMessage(record);
 
         const telegramText = [
@@ -190,12 +233,14 @@ app.post("/api/contact", contactLimiter, async (req, res) => {
         try {
             await sendTelegramMessage(telegramText);
 
-            // Başarılı Telegram gönderimini kayda işle.
             record.telegramSent = true;
             await updateLastMessage(record);
 
         } catch (telegramError) {
-            console.error("Telegram gönderim hatası:", telegramError.message);
+            console.error(
+                "Telegram gönderim hatası:",
+                telegramError.message
+            );
         }
 
         return res.status(200).json({
@@ -214,23 +259,7 @@ app.post("/api/contact", contactLimiter, async (req, res) => {
     }
 });
 
-async function updateLastMessage(record) {
-    const content = await fs.readFile(DATA_FILE, "utf8");
-    const messages = JSON.parse(content);
-
-    const index = messages.findIndex(item => item.id === record.id);
-
-    if (index !== -1) {
-        messages[index] = record;
-
-        await fs.writeFile(
-            DATA_FILE,
-            JSON.stringify(messages, null, 2),
-            "utf8"
-        );
-    }
-}
-
+// API sağlık kontrolü
 app.get("/api/health", (req, res) => {
     res.json({
         status: "online",
@@ -238,10 +267,41 @@ app.get("/api/health", (req, res) => {
     });
 });
 
+// Ana sayfa
 app.get("/", (req, res) => {
     res.sendFile(path.join(ROOT_DIR, "index.html"));
 });
 
+// Uzantısız HTML sayfaları
+app.get("/:page", async (req, res, next) => {
+    const page = req.params.page;
+
+    if (!/^[a-zA-Z0-9_-]+$/.test(page)) {
+        return next();
+    }
+
+    const filePath = path.join(ROOT_DIR, page + ".html");
+
+    try {
+        const stat = await fs.stat(filePath);
+
+        if (!stat.isFile()) {
+            return next();
+        }
+
+        return res.sendFile(filePath);
+
+    } catch (error) {
+        if (error.code === "ENOENT") {
+            return next();
+        }
+
+        console.error("Sayfa açma hatası:", error.message);
+        return res.status(500).send("Sunucu hatası.");
+    }
+});
+
+// Bulunamayan sayfalar
 app.use((req, res) => {
     res.status(404).send("Sayfa bulunamadı.");
 });
@@ -251,5 +311,6 @@ app.listen(PORT, () => {
     console.log("MEHMET EMİN POLAT WEB SİTESİ");
     console.log(`Sunucu: http://localhost:${PORT}`);
     console.log("Telegram iletişim sistemi hazır.");
+    console.log("Uzantısız URL sistemi hazır.");
     console.log("-----------------------------------");
 });
