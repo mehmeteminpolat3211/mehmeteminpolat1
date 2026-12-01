@@ -1,0 +1,26 @@
+Options -Indexes
+ServerSignature Off
+
+RewriteEngine On
+
+# HTTPS yönlendirmesi
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# .html uzantısını gizle
+RewriteCond %{THE_REQUEST} \s/+(.+?)\.html[\s?] [NC]
+RewriteRule ^(.+)\.html$ /$1 [R=301,L]
+
+# Uzantısız adresleri HTML dosyalarına yönlendir
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^(.+)$ $1.html [L]
+
+# Klasör listelemeyi kapat
+Options -Indexes
+
+# Hassas dosyaları koru
+<FilesMatch "^(\.env|\.git|package\.json|package-lock\.json)$">
+    Require all denied
+</FilesMatch>

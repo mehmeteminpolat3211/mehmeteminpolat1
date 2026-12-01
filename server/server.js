@@ -5,10 +5,24 @@ const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 const fs = require("fs/promises");
 const path = require("path");
+const http = require("http");
 
-const { sendTelegramMessage } = require("./telegram");
+const {
+    sendTelegramMessage
+} = require("./telegram");
+
+const {
+    registerUser,
+    loginUser
+} = require("./chat-auth");
+
+const {
+    initializeChatService
+} = require("./chat-service");
 
 const app = express();
+const server = http.createServer(app);
+
 const PORT = process.env.PORT || 3000;
 
 const ROOT_DIR = path.join(__dirname, "..");
@@ -22,8 +36,8 @@ app.use(helmet({
             defaultSrc: ["'self'"],
             scriptSrc: ["'self'", "'unsafe-inline'"],
             styleSrc: ["'self'", "'unsafe-inline'"],
-            imgSrc: ["'self'", "data:"],
-            connectSrc: ["'self'"],
+            imgSrc: ["'self'", "data:", "https:"],
+            connectSrc: ["'self'", "ws:", "wss:"],
             objectSrc: ["'none'"],
             baseUri: ["'self'"],
             formAction: ["'self'"],
@@ -33,8 +47,9 @@ app.use(helmet({
 }));
 
 app.use(express.json({ limit: "20kb" }));
+app.use(express.urlencoded({ extended: true, limit: "20kb" }));
 
-// .html uzantılı adresleri uzantısız adrese yönlendir.
+// HTML uzantısını kaldır.
 app.use((req, res, next) => {
     if (
         (req.method === "GET" || req.method === "HEAD") &&
@@ -55,21 +70,58 @@ app.use((req, res, next) => {
     next();
 });
 
-// Özel veri ve sunucu dosyalarına web erişimini engelle.
+// Sunucu ve özel veri klasörlerini dışarıya kapat.
 app.use(["/data", "/server"], (req, res) => {
     res.status(404).send("Sayfa bulunamadı.");
 });
 
-// Statik dosyalar
-app.use(express.static(ROOT_DIR));
+// Gizli ve proje yapılandırma dosyalarını yayınlama.
+app.use((req, res, next) => {
+    const blockedFiles = [
+        "/.env",
+        "/.git",
+        "/package.json",
+        "/package-lock.json",
+        "/.gitignore"
+    ];
 
+    if (
+        blockedFiles.some(file =>
+            req.path.toLowerCase() === file ||
+            req.path.toLowerCase().startsWith(file + "/")
+        )
+    ) {
+        return res.status(404).send("Sayfa bulunamadı.");
+    }
+
+    next();
+});
+
+// Statik dosyalar.
+app.use(express.static(ROOT_DIR, {
+    dotfiles: "deny",
+    index: false
+}));
+
+// İletişim formu sınırı.
 const contactLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 5,
     standardHeaders: "draft-7",
     legacyHeaders: false,
     message: {
-        message: "Çok fazla mesaj gönderdiniz. Lütfen daha sonra tekrar deneyin."
+        message: "Çok fazla mesaj gönderdiniz. Daha sonra tekrar deneyin."
+    }
+});
+
+// Kullanıcı kayıt ve giriş sınırı.
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: {
+        message: "Çok fazla deneme yaptınız. Daha sonra tekrar deneyin."
     }
 });
 
@@ -77,18 +129,11 @@ function clean(value) {
     return String(value || "").trim();
 }
 
-function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[char]);
-}
-
+// İletişim mesajlarını kaydet.
 async function saveMessage(message) {
-    await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });
+    await fs.mkdir(path.dirname(DATA_FILE), {
+        recursive: true
+    });
 
     let messages = [];
 
@@ -97,7 +142,7 @@ async function saveMessage(message) {
         messages = JSON.parse(content);
 
         if (!Array.isArray(messages)) {
-            messages = [];
+            throw new Error("Mesaj kayıt dosyası geçersiz.");
         }
     } catch (error) {
         if (error.code !== "ENOENT") {
@@ -107,30 +152,86 @@ async function saveMessage(message) {
 
     messages.push(message);
 
+    const temporaryFile = DATA_FILE + ".tmp";
+
     await fs.writeFile(
-        DATA_FILE,
+        temporaryFile,
         JSON.stringify(messages, null, 2),
         "utf8"
     );
+
+    await fs.rename(temporaryFile, DATA_FILE);
 }
 
+// Son mesajı güncelle.
 async function updateLastMessage(record) {
     const content = await fs.readFile(DATA_FILE, "utf8");
     const messages = JSON.parse(content);
 
-    const index = messages.findIndex(item => item.id === record.id);
+    const index = messages.findIndex(
+        item => item.id === record.id
+    );
 
     if (index !== -1) {
         messages[index] = record;
 
+        const temporaryFile = DATA_FILE + ".tmp";
+
         await fs.writeFile(
-            DATA_FILE,
+            temporaryFile,
             JSON.stringify(messages, null, 2),
             "utf8"
         );
+
+        await fs.rename(temporaryFile, DATA_FILE);
     }
 }
 
+// Kullanıcı kaydı.
+app.post("/api/chat/register", authLimiter, async (req, res) => {
+    try {
+        const { username, password } = req.body || {};
+
+        const result = await registerUser(username, password);
+
+        return res.status(201).json({
+            success: true,
+            message: "Hesabınız oluşturuldu.",
+            ...result
+        });
+    } catch (error) {
+        const duplicate = error.message === "USERNAME_TAKEN";
+
+        return res.status(duplicate ? 409 : 400).json({
+            success: false,
+            message: duplicate
+                ? "Bu kullanıcı adı zaten kullanılıyor."
+                : error.message
+        });
+    }
+});
+
+// Kullanıcı girişi.
+app.post("/api/chat/login", authLimiter, async (req, res) => {
+    try {
+        const { username, password } = req.body || {};
+
+        const result = await loginUser(username, password);
+
+        return res.json({
+            success: true,
+            message: "Giriş başarılı.",
+            ...result
+        });
+    } catch (error) {
+        return res.status(401).json({
+            success: false,
+            message: error.message
+        });
+    }
+});
+
+// İletişim formu.
 app.post("/api/contact", contactLimiter, async (req, res) => {
     try {
         const {
@@ -178,7 +279,7 @@ app.post("/api/contact", contactLimiter, async (req, res) => {
             form.message.length > 5000
         ) {
             return res.status(400).json({
-                message: "Girilen bilgiler izin verilen uzunluğu aşıyor."
+                message: "Girilen bilgiler çok uzun."
             });
         }
 
@@ -186,7 +287,7 @@ app.post("/api/contact", contactLimiter, async (req, res) => {
 
         if (!emailPattern.test(form.email)) {
             return res.status(400).json({
-                message: "Geçerli bir e-posta adresi girin."
+                message: "Geçerli bir e-posta girin."
             });
         }
 
@@ -206,13 +307,12 @@ app.post("/api/contact", contactLimiter, async (req, res) => {
         }
 
         const record = {
-            id: Date.now().toString(),
+            id: require("crypto").randomUUID(),
             ...form,
             createdAt: new Date().toISOString(),
             telegramSent: false
         };
 
-        // Önce mesajı kaydet.
         await saveMessage(record);
 
         const telegramText = [
@@ -235,7 +335,6 @@ app.post("/api/contact", contactLimiter, async (req, res) => {
 
             record.telegramSent = true;
             await updateLastMessage(record);
-
         } catch (telegramError) {
             console.error(
                 "Telegram gönderim hatası:",
@@ -246,33 +345,33 @@ app.post("/api/contact", contactLimiter, async (req, res) => {
         return res.status(200).json({
             success: true,
             message: record.telegramSent
-                ? "Mesajınız başarıyla gönderildi. Teşekkür ederiz."
+                ? "Mesajınız başarıyla gönderildi."
                 : "Mesajınız kaydedildi ancak Telegram bildirimi gönderilemedi."
         });
-
     } catch (error) {
         console.error("İletişim formu hatası:", error.message);
 
         return res.status(500).json({
-            message: "Sunucu hatası oluştu. Lütfen tekrar deneyin."
+            message: "Sunucu hatası oluştu."
         });
     }
 });
 
-// API sağlık kontrolü
+// API sağlık kontrolü.
 app.get("/api/health", (req, res) => {
     res.json({
         status: "online",
-        application: "Mehmet Emin Polat Web Sitesi"
+        application: "Mehmet Emin Polat Web Sitesi",
+        liveChat: "enabled"
     });
 });
 
-// Ana sayfa
+// Ana sayfa.
 app.get("/", (req, res) => {
     res.sendFile(path.join(ROOT_DIR, "index.html"));
 });
 
-// Uzantısız HTML sayfaları
+// Uzantısız HTML sayfaları.
 app.get("/:page", async (req, res, next) => {
     const page = req.params.page;
 
@@ -290,7 +389,6 @@ app.get("/:page", async (req, res, next) => {
         }
 
         return res.sendFile(filePath);
-
     } catch (error) {
         if (error.code === "ENOENT") {
             return next();
@@ -301,16 +399,34 @@ app.get("/:page", async (req, res, next) => {
     }
 });
 
-// Bulunamayan sayfalar
+// Bulunamayan sayfalar.
 app.use((req, res) => {
     res.status(404).send("Sayfa bulunamadı.");
 });
 
-app.listen(PORT, () => {
+// Hata yakalama.
+app.use((error, req, res, next) => {
+    console.error("Sunucu hatası:", error.message);
+
+    if (res.headersSent) {
+        return next(error);
+    }
+
+    res.status(500).json({
+        success: false,
+        message: "Sunucu hatası oluştu."
+    });
+});
+
+// Canlı sohbet servisini başlat.
+initializeChatService(server);
+
+server.listen(PORT, () => {
     console.log("-----------------------------------");
     console.log("MEHMET EMİN POLAT WEB SİTESİ");
     console.log(`Sunucu: http://localhost:${PORT}`);
     console.log("Telegram iletişim sistemi hazır.");
+    console.log("Socket.IO canlı sohbet sistemi hazır.");
     console.log("Uzantısız URL sistemi hazır.");
     console.log("-----------------------------------");
 });

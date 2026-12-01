@@ -7,4 +7,6 @@ npm-debug.log*
 data/messages.json
 
 .DS_Store
-Thumbs.db
+Thumbs.dbdata/chats.json data/chats.json.tmp
+data/chats.json
+data/chats.json.tmp

@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -10,6 +12,7 @@
     <title>Mehmet Emin Polat | Resmi Web Sitesi</title>
 
     <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/live-chat.css">
 </head>
 <body>
 
@@ -17,15 +20,13 @@
     <div class="container navbar">
         <a href="index.html" class="logo">MEP<span>.</span></a>
 
-     
-<nav class="nav-menu" id="navMenu">
-    <a href="index.html">Ana Sayfa</a>
-    <a href="hakkimda.html">Hakkımda</a>
-    <a href="calismalarim.html">Çalışmalarım</a>
-    <a href="fotograflar.html">Fotoğraflar</a>
-    <a href="iletisim.html">İletişim</a>
-</nav>
-
+        <nav class="nav-menu" id="navMenu">
+            <a href="index.html">Ana Sayfa</a>
+            <a href="hakkimda.html">Hakkımda</a>
+            <a href="calismalarim.html">Çalışmalarım</a>
+            <a href="fotograflar.html">Fotoğraflar</a>
+            <a href="iletisim.html">İletişim</a>
+        </nav>
 
         <button class="menu-toggle" id="menuToggle"
                 aria-label="Menüyü aç veya kapat"
@@ -120,6 +121,161 @@
     </div>
 </footer>
 
+<!-- Küçük canlı sohbet penceresi -->
+<div class="live-chat-widget">
+
+    <section id="liveChatPanel"
+             class="live-chat-panel"
+             aria-label="Canlı mesajlaşma"
+             aria-hidden="true">
+
+        <header class="live-chat-header">
+            <div class="live-chat-avatar">MEP</div>
+
+            <div class="live-chat-header-info">
+                <strong>Mehmet Emin Polat</strong>
+                <span><i></i> Canlı Mesajlaşma</span>
+            </div>
+
+            <button type="button"
+                    id="liveChatClose"
+                    class="live-chat-close"
+                    aria-label="Sohbeti kapat">
+                ×
+            </button>
+        </header>
+
+        <!-- Giriş ve kayıt alanı -->
+        <section id="chatAuth" class="live-chat-auth">
+
+            <div class="live-chat-intro">
+                <h2>Hoş Geldiniz</h2>
+                <p>Mesaj göndermek için giriş yapın veya kayıt olun.</p>
+            </div>
+
+            <div class="live-chat-tabs">
+                <button type="button" id="loginTab" class="active">
+                    Giriş Yap
+                </button>
+
+                <button type="button" id="registerTab">
+                    Kayıt Ol
+                </button>
+            </div>
+
+            <form id="loginForm" class="live-chat-form">
+                <label for="loginUsername">Kullanıcı adı</label>
+                <input
+                    type="text"
+                    id="loginUsername"
+                    minlength="3"
+                    maxlength="20"
+                    autocomplete="username"
+                    required
+                >
+
+                <label for="loginPassword">Şifre</label>
+                <input
+                    type="password"
+                    id="loginPassword"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <button type="submit" class="live-chat-primary">
+                    Giriş Yap
+                </button>
+            </form>
+
+            <form id="registerForm" class="live-chat-form hidden">
+                <label for="registerUsername">Kullanıcı adı</label>
+                <input
+                    type="text"
+                    id="registerUsername"
+                    minlength="3"
+                    maxlength="20"
+                    pattern="[a-zA-Z0-9_]+"
+                    autocomplete="username"
+                    required
+                >
+
+                <label for="registerPassword">Şifre</label>
+                <input
+                    type="password"
+                    id="registerPassword"
+                    minlength="8"
+                    maxlength="72"
+                    autocomplete="new-password"
+                    required
+                >
+
+                <button type="submit" class="live-chat-primary">
+                    Kayıt Ol
+                </button>
+            </form>
+
+            <p id="authMessage" class="live-chat-feedback" role="status"></p>
+        </section>
+
+        <!-- Mesajlaşma alanı -->
+        <section id="chatApplication" class="live-chat-application hidden">
+
+            <div class="live-chat-user">
+                <span id="welcomeUsername">Merhaba</span>
+                <span class="live-chat-secure">Güvenli sohbet</span>
+            </div>
+
+            <div id="chatMessages"
+                 class="live-chat-messages"
+                 aria-live="polite"
+                 aria-label="Sohbet mesajları">
+
+                <div class="live-chat-empty">
+                    Henüz mesaj yok. İlk mesajı sen gönder!
+                </div>
+            </div>
+
+            <p id="chatFeedback" class="live-chat-feedback" role="status"></p>
+
+            <form id="chatSendForm" class="live-chat-send">
+                <input
+                    type="text"
+                    id="chatMessageInput"
+                    placeholder="Mesajınızı yazın..."
+                    maxlength="3000"
+                    autocomplete="off"
+                    required
+                >
+
+                <button type="submit" aria-label="Mesaj gönder">
+                    ➤
+                </button>
+            </form>
+
+            <div class="live-chat-bottom">
+                <span>Canlı Mesajlaşma</span>
+                <button type="button" id="logoutButton">Çıkış Yap</button>
+            </div>
+
+        </section>
+    </section>
+
+    <button type="button"
+            id="liveChatToggle"
+            class="live-chat-toggle"
+            aria-label="Canlı sohbeti aç"
+            aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/>
+        </svg>
+        <span class="live-chat-toggle-label">Mesaj</span>
+    </button>
+
+</div>
+
 <script src="assets/js/script.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="assets/js/live-chat.js"></script>
+
 </body>
 </html>
